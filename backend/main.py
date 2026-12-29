@@ -10,8 +10,8 @@ load_dotenv()
 
 from app.api.v1.endpoints import playground
 from ai.llm_manager import LLMManager
-from app.database import get_db, engine, Base
-from app import crud, models
+from app.database import AsyncSessionLocal, engine, Base
+from app import crud
 
 logging.basicConfig(
     level=logging.INFO,
@@ -40,42 +40,18 @@ async def lifespan(app: FastAPI):
     app.state.llm_manager = llm_manager
     logger.info("LLM Manager initialized.")
 
-    logger.info("Loading initial settings from database...")
-    async for db in get_db():
-        try:
-            db_settings = await crud.get_settings(db)
-
-            if not db_settings:
-                logger.info("No settings found. Seeding database with defaults...")
-
-                default_provider_name = list(llm_manager.providers.keys())[0]
-                default_provider = llm_manager.providers[default_provider_name]
-                available_models = await default_provider.list_models()
-                default_model = (
-                    available_models[0] if available_models else "default-model"
+    async with AsyncSessionLocal() as db:
+        if not await crud.get_settings(db):
+            logger.info("No settings found. Seeding database with defaults...")
+            try:
+                provider_name = llm_manager.resolve_provider()
+                model = await llm_manager.providers[provider_name].resolve_model()
+                await crud.create_default_settings(
+                    db=db, provider=provider_name, model=model
                 )
-
-                db_settings = await crud.create_default_settings(
-                    db=db, provider=default_provider_name, model=default_model
-                )
-                logger.info(
-                    f"Default settings created: {default_provider_name} / {default_model}"
-                )
-
-            logger.info(
-                f"Applying settings: {db_settings.provider} / {db_settings.model}"
-            )
-            llm_manager.set_provider(db_settings.provider)
-            provider = llm_manager.get_current_provider()
-            await provider.set_model(db_settings.model)
-            await provider.set_temperature(db_settings.temperature)
-
-        except Exception as e:
-            logger.warning(f"CRITICAL: Failed to load or create settings: {e}")
-            raise e
-
-        finally:
-            break
+                logger.info(f"Default settings created: {provider_name} / {model}")
+            except Exception as e:
+                logger.warning(f"CRITICAL: Failed to create default settings: {e}")
 
     yield
 

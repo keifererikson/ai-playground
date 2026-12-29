@@ -11,6 +11,15 @@ class TestPromptRequest(BaseModel):
             "An old robot tends to a rooftop garden. It finds a single, withered flower. Describe its thoughts."
         ],
     )
+    provider: Optional[str] = Field(
+        None, description="The provider to use. Defaults to the saved one."
+    )
+    model: Optional[str] = Field(
+        None, description="The model to use. Defaults to the provider's default."
+    )
+    temperature: Optional[float] = Field(
+        None, ge=0.0, le=2.0, description="The temperature to use (0.0 to 2.0)"
+    )
 
 
 class TestPromptResponse(BaseModel):
@@ -25,6 +34,9 @@ class EmbeddingRequest(BaseModel):
         min_length=1,
         description="The input text to be converted into an embedding.",
         examples=["The quick brown fox jumps over the lazy dog."],
+    )
+    provider: Optional[str] = Field(
+        None, description="The provider to use. Defaults to the saved one."
     )
 
 
@@ -43,10 +55,12 @@ class ModelListResponse(BaseModel):
         description="A list of available model names.",
         examples=[["gpt-4o-mini", "gpt-4o", "gpt-3.5-turbo"]],
     )
+    default_model: str
+    embedding_model: str | None = None
 
 
 class SettingsResponse(BaseModel):
-    """Response model for current settings."""
+    """Response model for the default settings a new visitor starts with."""
 
     provider: str
     model: str
@@ -54,17 +68,3 @@ class SettingsResponse(BaseModel):
     temperature: float
     available_models: List[str]
     available_providers: List[str]
-
-
-class UpdateSettingsRequest(BaseModel):
-    """Request model for updating settings."""
-
-    provider: Optional[str] = Field(
-        None, description="The new provider to use (e.g., 'openai')"
-    )
-    model: Optional[str] = Field(
-        None, description="The new model to use (e.g., 'gpt-4o-mini')"
-    )
-    temperature: Optional[float] = Field(
-        None, ge=0.0, le=2.0, description="The temperature to use (0.0 to 2.0)"
-    )

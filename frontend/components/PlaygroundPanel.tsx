@@ -63,12 +63,18 @@ export function PlaygroundPanel({ }) {
       return;
     }
 
+    if (!settings) {
+      toast.error("Settings are still loading. Please try again in a moment.");
+      return;
+    }
+
     setIsLoading(true);
     setApiError(null);
     setResponse("");
 
     try {
-      const result = await testPrompt(prompt, captchaToken);
+      const { provider, model, temperature } = settings;
+      const result = await testPrompt(prompt, { provider, model, temperature }, captchaToken);
       setResponse(result);
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "An unknown error occurred.");
@@ -93,12 +99,17 @@ export function PlaygroundPanel({ }) {
       return;
     }
 
+    if (!settings) {
+      toast.error("Settings are still loading. Please try again in a moment.");
+      return;
+    }
+
     setIsEmbeddingLoading(true);
     setEmbeddingApiError(null);
     setEmbeddingResponse(null);
 
     try {
-      const result = await embedPrompt(embeddingPrompt, captchaToken);
+      const result = await embedPrompt(embeddingPrompt, settings.provider, captchaToken);
       setEmbeddingResponse(result);
     } catch (err) {
       setEmbeddingApiError(err instanceof Error ? err.message : "An unknown error occurred.");
