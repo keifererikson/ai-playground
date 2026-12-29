@@ -24,7 +24,7 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { LucideSave } from "lucide-react";
-import { getModelsForProvider } from "@/app/lib/api";
+import { getModelsForProvider, pickModel } from "@/app/lib/api";
 import { getProviderMetadata } from "@/app/lib/providers";
 
 
@@ -63,12 +63,10 @@ export function ConfigurationPanel({ }) {
     const fetchModels = async () => {
       setIsModelsLoading(true);
       try {
-        const models = await getModelsForProvider(localProvider);
+        const { models, default_model } = await getModelsForProvider(localProvider);
         setAvailableModels(models);
-        if (!models.includes(localModel)) {
-          setLocalModel(models[0] || "");
-        }
-      } catch (error) {
+        setLocalModel((current) => pickModel(models, current, default_model));
+      } catch {
         toast.error("Failed to fetch models for provider.");
         setAvailableModels([]);
       } finally {
@@ -133,7 +131,7 @@ export function ConfigurationPanel({ }) {
       <CardHeader>
         <CardTitle>Configuration</CardTitle>
         <CardDescription>
-          Adjust your AI provider settings below.
+          Adjust your AI provider settings below. They are saved in this browser.
         </CardDescription>
       </CardHeader>
       <CardContent>

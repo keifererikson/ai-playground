@@ -43,23 +43,16 @@ class LLMManager:
                 "No LLM providers were initialized. Please set API keys in .env."
             )
 
-        default_provider = os.getenv("DEFAULT_PROVIDER", "openai")
-        self.current_provider = (
-            default_provider
-            if default_provider in self.providers
-            else list(self.providers.keys())[0]
-        )
-
-    def get_current_provider(self) -> LLMProvider:
-        """Returns the currently selected LLM provider instance."""
-        return self.providers[self.current_provider]
-
-    def set_provider(self, provider_name: str):
-        """Sets the current provider to the specified one if it exists."""
-        if provider_name in self.providers:
-            self.current_provider = provider_name
-        else:
-            raise ValueError(f"Provider '{provider_name}' is not available.")
+    def resolve_provider(self, wanted: str | None = None) -> str:
+        """Returns the wanted provider's name if available, otherwise the default."""
+        if wanted in self.providers:
+            return wanted
+        default = os.getenv("DEFAULT_PROVIDER", "openai")
+        if default in self.providers:
+            return default
+        if not self.providers:
+            raise RuntimeError("No LLM providers are available.")
+        return next(iter(self.providers))
 
     async def validate_providers(self):
         """Validates all initialized providers and removes those that fail."""
@@ -75,10 +68,3 @@ class LLMManager:
         self.providers = validated_providers
         if not self.providers:
             raise RuntimeError("No valid LLM providers could be initialized.")
-
-        if self.current_provider not in self.providers:
-            logger.warning(
-                f"⚠️ Current provider '{self.current_provider}' failed validation. Resetting..."
-            )
-            self.current_provider = list(self.providers.keys())[0]
-            logger.info(f"✅ Current provider reset to '{self.current_provider}'.")
